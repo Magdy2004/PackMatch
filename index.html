@@ -22,7 +22,7 @@ svg{flex-shrink:0;vertical-align:middle}
 button:focus-visible,select:focus-visible,input:focus-visible,.inputbox:focus-within{outline:3px solid #9bbaff;outline-offset:2px}
 .wrap{width:min(1176px,92%);margin:0 auto}
 header{background:#fff;border-bottom:1px solid var(--line)}
-.bar,.logo,.tools,nav,.bare,.btn,.heading,.actions,.title,.sample,.cardhead,h2,.language,.inputbox,.target,#manual,.find,.qfoot,.foot,.modalhead,.end,.recordbar,.filters,.setting,.confirm,.suggestions{display:flex;align-items:center}
+.bar,.logo,.tools,nav,.bare,.btn,.heading,.actions,.title,.cardhead,h2,.language,.inputbox,.target,#manual,.find,.qfoot,.foot,.modalhead,.end,.recordbar,.filters,.setting,.confirm,.suggestions{display:flex;align-items:center}
 .bar{height:76px;gap:clamp(40px,6vw,96px)}
 .logo{gap:10px;font-size:1.47rem;letter-spacing:-1.1px;font-weight:780}
 nav{height:100%;gap:34px}
@@ -36,8 +36,8 @@ nav{height:100%;gap:34px}
 .heading{margin:34px 0 24px;justify-content:space-between;gap:20px}
 .title{gap:15px}
 h1{font-size:1.98rem;line-height:1.22;font-weight:720;letter-spacing:-1.32px}
-.sample{background:#e9efff;color:#315aca;border:1px solid #d6e1ff;font-weight:550;gap:5px;font-size:.81rem;border-radius:99px;padding:5px 10px}
-.sample:hover{background:#dee8ff}
+
+
 .btn,.textlink{font-size:.91rem;font-weight:600}
 .btn{justify-content:center;border:1px solid #d7deea;background:white;gap:8px;border-radius:9px;padding:0 16px;min-height:43px;color:#25324a;box-shadow:0 1px 2px #0f19370a;white-space:nowrap}
 .btn:hover:not(:disabled){border-color:#b2c0d8;background:#f7f9fe}
@@ -129,6 +129,12 @@ input::placeholder{color:#75829a;opacity:1}
 .suggestions .btn{max-width:100%;white-space:normal}
 input[type=checkbox]{accent-color:var(--blue);width:18px;height:18px;flex-shrink:0;cursor:pointer}
 .done{height:100%;min-height:420px}
+.start{padding:18px}
+.start .stage{padding:44px 16px 36px}
+.start h2{font-size:1.5rem;letter-spacing:-.8px}
+.start .stage p{max-width:420px;margin:10px 0 23px}
+.start .btn.simple{margin-top:14px;min-height:34px;font-size:.875rem}
+@media(max-width:540px){.card.start{padding:10px}.start .stage{padding:28px 8px}.start .actions{flex-wrap:wrap}}
 .recordbar{padding:20px 23px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .recordbar .inputbox{max-width:340px}
 .filters{gap:4px;flex-wrap:wrap}
@@ -177,7 +183,7 @@ dialog .btn.primary{max-width:100%}
 }
 @media(max-width:680px){
  .bar{height:auto;display:grid;grid-template-columns:1fr auto;gap:0;grid-template-rows:60px 46px}.logo{font-size:1.33rem;gap:8px}.wrap{width:calc(100% - 30px)}.tools{grid-area:1/2}.tools span{display:inline}nav{grid-area:2/1/3/3;gap:0;justify-content:space-between}.navitem{height:46px;font-size:.86rem;gap:6px}.navitem svg{width:17px}
- .heading{margin:21px 0 16px;gap:15px;align-items:flex-start;flex-direction:column}h1{font-size:1.6rem;letter-spacing:-1px}.sample{font-size:.75rem;padding:4px 8px}.heading .actions{width:100%;flex-wrap:wrap}.heading .btn{flex:1}
+ .heading{margin:21px 0 16px;gap:15px;align-items:flex-start;flex-direction:column}h1{font-size:1.6rem;letter-spacing:-1px}.heading .actions{width:100%;flex-wrap:wrap}.heading .btn{flex:1}
  .scanner,.queue{padding:16px}h2{font-size:1.05rem;gap:7px}.cardhead{margin-bottom:13px}.language select{max-width:116px;min-height:32px;font-size:.8rem}.stage{height:auto;min-height:0;padding:20px 10px 23px}.parcel{margin-bottom:10px;width:165px}h3{font-size:1.2rem}.stage p{font-size:.88rem;margin-bottom:15px}.stage .actions{justify-content:center;gap:7px;flex-wrap:wrap}
  .btn,.stage .btn{font-size:.86rem;min-height:42px;gap:6px;padding:0 11px}.btn svg{width:17px}.target>div+div{padding-left:9px}.target>div:not(:last-child){padding-right:7px}
  .target small{font-size:.76rem}.target strong{font-size:.9rem}.target{padding-top:13px;grid-template-columns:.96fr 1.1fr 1fr}.divider{margin:17px 0 13px;font-size:.82rem}
@@ -221,16 +227,25 @@ function findLabels(orders,s){
   const exact=orders.filter(o=>[o.id,o.label].some(x=>key(x)&&key(x)===key(all)));
   return exact.length?exact:orders.filter(o=>[o.id,o.label].some(x=>key(x)&&tokens.includes(key(x))));
 }
-const example=()=>[
-  ['1041','Maya Hassan','Ceramic mug','Maya','MUG-1041'],
-  ['1042','Adam Khalil','Canvas tote','Adam','BAG-1042'],
-  ['1043','Nour Ali','Water bottle','Nour','BTL-1043'],
-  ['1044','Lily Ahmed','Classic hoodie','Lily','TOP-1044'],
-  ['1045','Youssef Adel','Hardcover notebook','Youssef','PAD-1045'],
-  ['1046','Sara Amin','Baseball cap','Sara','CAP-1046']
-].map(([id,name,product,text,label])=>({id,name,product,text,label,packed:0}));
 const fields=['id','name','product','text','label'];
 const heads=['Order ID','Customer','Product','Personalization','Tracking code'];
+// Old builds also marked edited starter orders as samples. Only discard the
+// original unmodified records, even if the batch has since been partly packed.
+function readBatch(json){
+ const data=JSON.parse(json);
+ if(!data||!Array.isArray(data.orders)||!Array.isArray(data.history))return null;
+ if(data.sample===true){
+  const originals=new Set([2597003131,4025500050,1651839622,4207002917,353462713,838407760]);
+  const keep=row=>{
+   let n=0;
+   for(const ch of JSON.stringify(fields.map(k=>row[k])))n=(Math.imul(31,n)+ch.charCodeAt(0))>>>0;
+   return !originals.has(n);
+  };
+  data.orders=data.orders.filter(keep);
+  data.history=data.history.filter(keep)
+ }
+ return data;
+}
 const required=['id','text'];
 const lengths=[64,100,100,300,120];
 function validate(rows,base){
@@ -294,7 +309,6 @@ edit:'m14 5 5 5M3 21l5-1L21 7l-4-4L4 16Z',
 trash:'M3 6h18M6 6l1 15h10l1-15m-9 0V3h6v3m-5 4v7m4-7v7',
 undo:'m8 5-5 5 5 5m-5-5h11a6 6 0 0 1 0 12',
 world:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2q-9 10 0 20 9-10 0-20Z',
-flask:'M9 3h6m-5 0v7l-6 9q-1 2 1.5 2h13Q21 21 20 19l-6-9V3M7 15h10',
 keys:'M2 5h20v14H2zM6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8',
 rotate:'M21 10a9 9 0 1 0-2 8m2-15v7h-7',
 crop:'M6 2v16h16M2 6h16v16',
@@ -345,9 +359,19 @@ document.body.insertAdjacentHTML('beforeend','<svg aria-hidden="true" width="0" 
 
 const $=id=>document.getElementById(id);
 const KEY='packmatch:batch:v1',dlg=$('dialog');
-let db={orders:example(),sample:true,history:[],lang:'eng',sensitive:true},page='station',q='',filter='All',active='',result=null,timer,storageProblem=false,loaded=null;
-try{let data=JSON.parse(localStorage.getItem(KEY));if(data&&Array.isArray(data.orders)&&Array.isArray(data.history))db=data}catch(e){storageProblem=true}
+let db={orders:[],history:[],lang:'eng',sensitive:true},page='station',q='',filter='All',active='',result=null,timer,storageProblem=false,loaded=null;
+
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));storageProblem=false}catch(e){storageProblem=true;notice('Storage is full or blocked. Export your data before closing.')}};
+function restoreStoredBatch(json){
+ const stored=readBatch(json);
+ if(!stored)return false;
+ const migrate=stored.sample===true;
+ delete stored.sample;
+ db=stored;
+ if(migrate)save();
+ return true;
+}
+try{restoreStoredBatch(localStorage.getItem(KEY))}catch{storageProblem=true}
 const current=()=>db.orders.find(o=>o.id===active&&!o.packed);
 const pending=()=>db.orders.filter(o=>!o.packed);
 function selectFirst(){active=pending()[0]?.id||'';result=null}
@@ -369,8 +393,8 @@ function render(){
  document.title='PackMatch — '+pages[page][1];
  $('nav').innerHTML=Object.entries(pages).map(([k,[i,t]])=>`<button class="bare navitem" data-a="${k}" ${page===k?'aria-current="page"':''}>${icon(i,19)}${t}</button>`).join('');
  $('tools').innerHTML=btn('help','<span>Help</span>','help','simple')+'<i></i>'+ib('settings','Settings','settings');
- $('main').innerHTML=`<div class="heading"><div class="title"><h1>${pages[page][1]}</h1>${db.sample?'<button data-a="sample" class="sample" title="About this sample batch">'+icon('flask',15)+'Sample batch</button>':''}</div>
- <div class="actions">${page==='history'?btn('exportlog','Export history','down'):((page==='orders'?btn('export','Export','down'):'')+btn('new','Add order','plus')+btn('import','Import orders','up','primary'))}</div></div>
+ $('main').innerHTML=`<div class="heading"><div class="title"><h1>${pages[page][1]}</h1></div>
+ <div class="actions" ${page==='station'&&!db.orders.length?'hidden':''}>${page==='history'?btn('exportlog','Export history','down'):((page==='orders'?btn('export','Export','down'):'')+btn('new','Add order','plus')+btn('import','Import orders','up','primary'))}</div></div>
  ${page==='station'?station():records()}
  <div class="foot">${icon('shield',16)}${storageProblem?'Storage unavailable. Export before leaving.':'Orders stay in this browser. Photos are processed on this device.'}</div>`;
  if($('lang'))$('lang').value=db.lang;
@@ -379,13 +403,17 @@ function render(){
  if(result&&$('result'))$('result').focus({preventScroll:true});
 }
 function station(){
+ if(!db.orders.length)return `<section class="card scanner start"><div class="stage done">${parcel()}
+ <h2>Start a new batch</h2><p>Add your first order or import a CSV or Excel file to start checking items.</p>
+ <div class="actions">${btn('new','Add order','plus')}${btn('import','Import orders','up','primary')}</div>
+ ${btn('template','Download blank CSV template','down','simple accent')}</div></section>`;
  let o=current(),n=pending().length,total=db.orders.length,done=total-n;
  return `<div class="workspace">
  <section class="card scanner">
  <div class="cardhead"><h2>${icon('station',21)}Product scanner</h2>${langControl()}</div>
  ${o?(result?verdict(o):`<div class="stage" id="drop">${parcel()}
  <h3>Ready to scan</h3><p>Capture the printed text on the product.</p>
- <div class="actions">${btn('camera','Start camera','cam','primary')}${btn('photo','Upload photo','image')}</div></div>`):emptyStation(total)}
+ <div class="actions">${btn('camera','Start camera','cam','primary')}${btn('photo','Upload photo','image')}</div></div>`):emptyStation()}
  ${o?`<div class="target"><div><small>Selected order</small><button type="button" data-a="queue" class="bare accent" title="Choose a different order"><strong>#${esc(o.id)}</strong><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 6 4 4 4-4"/></svg></button></div><div><small>Product</small><strong dir="auto">${esc(o.product)}</strong></div><div><small>Expected text</small><strong class="accent" dir="auto">${esc(o.text)}</strong></div></div>
  ${!result?`<div class="manual"><div class="divider">or enter text manually</div>
  <form id="manual"><label class="inputbox">${icon('keys',20)}<input id="typed" placeholder="Type text from the product" aria-label="Text on the product" dir="auto" maxlength="300" required autocomplete="off" autocapitalize="off" spellcheck="false"></label>
@@ -396,8 +424,8 @@ function station(){
  <div id="list"></div>
  <div class="qfoot"><span>${n} pending</span><button class="bare textlink" data-a="orders">View all orders</button></div></section></div>`
 }
-function emptyStation(total){
- return `<div class="stage done"><span class="outcome ${total?'ok':''}">${icon(total?'check':'box',36)}</span><h3>${total?'All orders packed':'Start a new batch'}</h3><p>${total?'This batch is complete. Export it or add new orders.':'Import a CSV or Excel file, or add your first order.'}</p><div class="actions">${total?btn('export','Export orders','down','primary'):btn('import','Import orders','up','primary')}${!total||db.sample?btn('restore','Load samples','flask'):btn('new','Add order','plus')}</div></div>`
+function emptyStation(){
+ return `<div class="stage done"><span class="outcome ok">${icon('check',36)}</span><h3>All orders packed</h3><p>This batch is complete. Export it or add new orders.</p><div class="actions">${btn('export','Export orders','down','primary')}${btn('new','Add order','plus')}</div></div>`
 }
 const searchBox=placeholder=>`<label class="inputbox">${icon('search',18)}<input type="search" id="search" autocomplete="off" aria-label="Search" placeholder="${placeholder}"></label>`;
 function records(){
@@ -439,28 +467,28 @@ function verdict(o){
 }
 function addForm(id=''){
  const o=db.orders.find(o=>o.id===id)||{};
- modal(id?'Edit order':'Add order',`<form id="orderform" data-id="${esc(id)}">${db.sample&&!id?'<p class="hint">Adding your first order replaces the sample batch.</p>':''}
- ${fields.map((f,i)=>`<label class="field">${heads[i]}${required.includes(f)?' *':' (optional)'}<input name="${f}" maxlength="${lengths[i]}" value="${esc(o[f])}" placeholder="${['e.g. 1047','Customer name','e.g. Ceramic mug','Exact text printed on the item','Barcode value on the shipping label'][i]}" ${required.includes(f)?'required':''} dir="auto"></label>`).join('')}
+ modal(id?'Edit order':'Add order',`<form id="orderform" data-id="${esc(id)}">
+ ${fields.map((f,i)=>`<label class="field">${heads[i]}${required.includes(f)?' *':' (optional)'}<input name="${f}" maxlength="${lengths[i]}" value="${esc(o[f])}" placeholder="${['Unique order ID','Customer name','Product name','Exact text printed on the item','Barcode value on the shipping label'][i]}" ${required.includes(f)?'required':''} dir="auto"></label>`).join('')}
  <div id="error" role="alert"></div><div class="end footactions">${btn('close','Cancel')}<button class="btn primary">${id?'Save order':'Add order'}</button></div></form>`);
 }
-function resetBatch(useDemo){
- db.sample=useDemo;db.orders=useDemo?example():[];db.history=[];selectFirst();save();shutDialog();go('station')
+function resetBatch(){
+ db.orders=[];db.history=[];selectFirst();save();shutDialog();go('station')
 }
 function confirmDialog(title,msg,action,button,id='',danger=false){
  modal(title,`<p>${msg}</p><div class="end footactions">${btn('close','Cancel')}${btn(action,button,'',danger?'danger':'primary',id)}</div>`)
 }
 function settings(){
- modal('Settings',`<label class="setting"><div><strong>Match capitalization</strong><p>When enabled, Maya and MAYA are different. Spaces at the edges are ignored.</p></div><input type="checkbox" id="sensitive" ${db.sensitive?'checked':''}></label>
+ modal('Settings',`<label class="setting"><div><strong>Match capitalization</strong><p>When enabled, uppercase and lowercase letters must match. Spaces at the edges are ignored.</p></div><input type="checkbox" id="sensitive" ${db.sensitive?'checked':''}></label>
  <div class="block"><h3>On this device</h3><p>Orders and the last 750 checks are saved in this browser. Export before clearing browser data or moving to another device. Photos are discarded after scanning.</p>
  <div class="actions">${btn('export','Export orders','down')}${btn('exportlog','Export history','history')}</div></div>
- <div class="block"><h3>Manage batch</h3><div class="actions">${btn('restore','Load sample batch','flask')}${btn('clear','Clear data','trash','red')}</div></div>`)
+ <div class="block"><h3>Manage batch</h3><div class="actions">${btn('clear','Clear data','trash','red')}</div></div>`)
 }
 function help(){
  modal('How to use PackMatch',`<div class="guide"><h3>Choose an order</h3><p>Select a row in the queue or use Scan label to read an order ID or tracking barcode. Add your own orders individually or import a CSV or Excel sheet. Use one unique ID per personalized item.</p>
  <h3>Check the item</h3><p>Choose the printed language. Use a clear, straight-on close-up of just the text, crop if needed, then review the reading. You can also type what you see. Cursive lettering and reflections can cause errors.</p>
  <h3>Pack with confidence</h3><p>Check the physical product and label yourself. PackMatch compares text only. On a mismatch, it suggests other pending orders with that text. Reopen a packed item from Orders.</p>
  <h3>Privacy</h3><p>Recognition runs on this device. Your browser downloads the scanner software and language models on demand. Your photos and order list are not sent to a server.</p>
- ${db.sample?'<p class="hint">Try #1041. Type Adam for a mismatch, then try Maya for a match.</p>':''}</div>${btn('close','Got it','yes','primary')}`)
+ </div>${btn('close','Got it','yes','primary')}`)
 }
 function download(name,rows){
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([csvString(rows)],{type:'text/csv;charset=utf-8;'}));link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
@@ -489,13 +517,13 @@ async function readFile(file){
  loaded=data;const mapping=mapHeaders(data[0]);
  modal('Match your columns',`<p>${data.length-1} orders found in <bdi>${esc(file.name)}</bdi>. Review the mapped columns before importing.</p><form id="mapping">
  ${fields.map((f,i)=>`<label class="field">${heads[i]}${required.includes(f)?' *':''}<select name="${f}" ${required.includes(f)?'required':''}><option value="">${required.includes(f)?'Choose column':'Skip this column'}</option>${data[0].map((v,k)=>`<option value="${k}" ${mapping[i]===k?'selected':''}>${esc(v||'Column '+(k+1))} — ${esc(clean(data[1][k]).slice(0,38))}</option>`).join('')}</select></label>`).join('')}
- <p class="hint">${db.sample?'This will replace the sample batch.':'These orders will be added to the current batch.'}</p><div id="error" role="alert"></div>
+ <p class="hint">These orders will be added to the current batch.</p><div id="error" role="alert"></div>
  <div class="end footactions">${btn('import','Back')}<button class="btn primary">Import ${data.length-1} orders</button></div></form>`)
  }catch(e){if(token===scanTicket&&$('error'))$('error').textContent=/\.xlsx$/i.test(file.name)?'Could not read the workbook. Check your connection or save the sheet as CSV.':e.message}
 }
 function insertRows(rows,id=''){
- const newBatch=db.sample&&!id,base=newBatch?[]:db.orders.filter(o=>o.id!==id),items=validate(rows,base);
- if(newBatch){db.sample=false;db.orders=[];db.history=[]}
+ const base=db.orders.filter(o=>o.id!==id),items=validate(rows,base);
+
  if(id)db.orders[db.orders.findIndex(o=>o.id===id)]=items[0];else db.orders.push(...items);
  active=items[0].id;result=null;loaded=null;save();shutDialog();go('station');notice(id?'Order saved':items.length===1?'Order added':items.length+' orders imported')
 }
@@ -531,7 +559,6 @@ document.addEventListener('click',e=>{
  case 'help':help();break;
  case 'settings':settings();break;
  case 'close':shutDialog();break;
- case 'sample':modal('Sample batch','<p>These six fictional orders let you try PackMatch. On order #1041, enter Adam to see a mismatch or Maya for a match.</p><p>Adding or importing your own orders replaces the samples. You can restore them later in Settings.</p><div class="end footactions">'+btn('close','Got it')+btn('import','Import orders','up','primary')+'</div>');break;
  case 'select':if(o&&!o.packed){shutDialog();active=id;result=null;q='';filter='All';page='station';render();if(window.innerWidth<850)window.scrollTo({top:0,behavior:'smooth'})}break;
  case 'filter':filter=id;render();break;
  case 'retry':result=null;render();break;
@@ -546,10 +573,8 @@ document.addEventListener('click',e=>{
  case 'import':importDialog();break;
  case 'choose':$('sheet').click();break;
  case 'clear':confirmDialog('Clear this browser?','This permanently clears all local orders and history. Export any records you need first.','empty','Clear data','',true);break;
- case 'empty':resetBatch(false);break;
- case 'restore':confirmDialog('Load sample orders?','The six sample orders will replace this batch and its history. Export your data first if you need it.','samples','Load samples');break;
- case 'samples':resetBatch(true);break;
- case 'template':download('PackMatch-template.csv',[heads,...example().slice(0,2).map(o=>fields.map(k=>o[k]))]);break;
+ case 'empty':resetBatch();break;
+ case 'template':download('PackMatch-template.csv',[heads]);break;
  case 'export':download('PackMatch-orders.csv',[[...heads,'Status','Packed at'],...db.orders.map(o=>[...fields.map(k=>o[k]),o.packed?'Packed':'Pending',o.packed?new Date(o.packed).toISOString():''])]);break;
  case 'exportlog':download('PackMatch-history.csv',[[...heads,'Action','Checked text','Source','Time'],...db.history.map(o=>[...fields.map(k=>o[k]),o.action,o.seen,o.source,new Date(o.at).toISOString()])]);break;
  case 'label':labelForm();break;
@@ -566,7 +591,7 @@ document.addEventListener('click',e=>{
  case 'type':shutDialog();if(scanMode==='label')labelForm();else $('typed')?.focus();break;
  }
 });
-window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{let next=JSON.parse(e.newValue);if(Array.isArray(next.orders)){db=next;shutDialog();selectFirst();render();notice('Orders updated in another tab.')}}catch{}}});
+window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{if(restoreStoredBatch(e.newValue)){shutDialog();selectFirst();render();notice('Orders updated in another tab.')}}catch{}}});
 
 let stream=null,scanMode='product',scanTicket=0,picture=null,reading=null,worker=null,workerLang='',crop=null;
 const libs={};
